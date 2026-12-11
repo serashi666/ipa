@@ -1,0 +1,10 @@
+{
+  "appId": "com.moy.player",
+  "appName": "Offbeat",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
