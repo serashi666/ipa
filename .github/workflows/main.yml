@@ -1,3 +1,4 @@
+
 name: Build iOS IPA
 
 on:
@@ -13,6 +14,7 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,32 +30,38 @@ jobs:
       - name: Add iOS platform
         run: npx cap add ios
 
-      - name: Sync Capacitor iOS project
+      - name: Sync Capacitor iOS
         run: npx cap sync ios
 
-      - name: Enable background audio mode
+      - name: Install CocoaPods
+        run: |
+          cd ios/App
+          pod install
+
+      - name: Enable background audio
         run: |
           python3 - <<'PY'
           import plistlib
           from pathlib import Path
 
-          plist_path = Path('ios/App/App/Info.plist')
-          with plist_path.open('rb') as f:
+          path = Path('ios/App/App/Info.plist')
+          with path.open('rb') as f:
               info = plistlib.load(f)
+
           modes = info.get('UIBackgroundModes', [])
           if 'audio' not in modes:
               modes.append('audio')
+
           info['UIBackgroundModes'] = modes
-          with plist_path.open('wb') as f:
+
+          with path.open('wb') as f:
               plistlib.dump(info, f)
-          print('Enabled UIBackgroundModes: audio')
           PY
-          plutil -lint ios/App/App/Info.plist
 
       - name: Build unsigned iOS app
         run: |
           xcodebuild \
-            -project ios/App/App.xcodeproj \
+            -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -70,7 +78,7 @@ jobs:
           mkdir -p ipa/Payload
           cp -R "$APP_PATH" ipa/Payload/App.app
           cd ipa
-          /usr/bin/zip -qry ../Offbeat-unsigned.ipa Payload
+          zip -qry ../Offbeat-unsigned.ipa Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
